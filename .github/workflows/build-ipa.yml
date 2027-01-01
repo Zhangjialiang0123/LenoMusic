@@ -2,7 +2,8 @@ name: Build unsigned IPA
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/build-ipa.yml']
+    paths:
+      - '.github/workflows/build-ipa.yml'
 permissions:
   contents: write
 jobs:
@@ -11,12 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcodebuild -project ios/LenoMusic.xcodeproj -target LenoMusic -configuration Release -sdk iphoneos SYMROOT=$PWD/build/sym OBJROOT=$PWD/build/obj CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          xcodebuild -version
+          xcodebuild -project ios/LenoMusic.xcodeproj -target LenoMusic -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - run: |
-          APP=$(find build/sym/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          APP=$(find build -maxdepth 3 -name '*.app' | head -1)
+          echo "APP=$APP"
           test -n "$APP"
           mkdir Payload && cp -R "$APP" Payload/
           zip -qry LenoMusic-unsigned.ipa Payload
+          ls -lh LenoMusic-unsigned.ipa
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "ipa-${{ github.run_number }}" LenoMusic-unsigned.ipa --title "LenoMusic unsigned IPA" --notes "Unsigned IPA. Install with SideStore using your own Apple ID."
+        run: gh release create "ipa-${{ github.run_number }}" LenoMusic-unsigned.ipa --title "LenoMusic unsigned IPA"
